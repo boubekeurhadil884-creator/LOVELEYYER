@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Love Letter — Pull the Thread</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #16090c;
+      --paper: #f6eadc;
+      --paper-edge: #dfc6a8;
+      --paper-dark: #c9ab89;
+      --ink: #3c2b2c;
+      --thread: #c93349;
+      --glow: rgba(201, 51, 73, 0.55);
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: radial-gradient(circle at top, #2e1118, var(--bg) 72%);
+      font-family: "Cormorant Garamond", Georgia, serif;
+      overflow: hidden;
+    }
+
+    .scene {
+      position: relative;
+      width: min(600px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* جملة البداية */
+    .prompt {
+      color: #f6eadc;
+      font-style: italic;
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      letter-spacing: 0.5px;
+      margin-bottom: 34px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .scene.opened .prompt {
+      opacity: 0;
+      transform: translateY(-16px);
+      pointer-events: none;
+    }
+
+    /* حاوية اللفافة + الورقة */
+    .scroll-container {
+      position: relative;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* الأسطوانة العلوية والسفلية */
+    .roll {
+      position: relative;
+      width: 100%;
+      height: 36px;
+      border-radius: 18px;
+      background: linear-gradient(
+        to bottom,
+        #f8eedf 0%,
+        #e7d2b8 42%,
+        #c8aa86 85%,
+        #a88762 100%
+      );
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      z-index: 3;
+      transition: transform 0.8s ease;
+    }
+
+    /* تفاصيل الحلزون على جانبي اللفافة */
+    .roll::before,
+    .roll::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 24px;
+      height: 36px;
+      border-radius: 50%;
+      background: repeating-radial-gradient(
+        circle at center,
+        #b8956e 0 2px,
+        #ebd9c2 2px 4px
+      );
+      border: 1px solid #9f7c58;
+    }
+    .roll::before { left: -4px; }
+    .roll::after { right: -4px; }
+
+    /* الورقة المخفية التي تنفتح */
+    .paper-body {
+      position: relative;
+      width: calc(100% - 28px);
+      height: 0;
+      overflow: hidden;
+      background: linear-gradient(to right, #e9d7c2 0%, var(--paper) 6%, var(--paper) 94%, #e9d7c2 100%);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.5);
+      transition: height 1.2s cubic-bezier(0.22, 1, 0.36, 1), padding 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 0 42px;
+      z-index: 2;
+    }
+
+    .scene.opened .paper-body {
+      height: 390px;
+      padding: 36px 42px 44px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.8s ease 0.5s, transform 0.8s ease 0.5s;
+    }
+
+    .scene.opened .header {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Great Vibes", cursive;
+      font-size: clamp(2.5rem, 6vw, 3.5rem);
+      font-weight: 400;
+      color: var(--thread);
+      line-height: 1.05;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: min(280px, 85%);
+      margin: 4px auto 0;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: color-mix(in srgb, var(--thread) 55%, transparent);
+    }
+
+    .message {
+      font-size: clamp(1.2rem, 2.7vw, 1.55rem);
+      line-height: 1.65;
+      color: var(--ink);
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: var(--ink);
+      margin-left: 2px;
+      vertical-align: -0.15em;
+      animation: blink 0.85s steps(1) infinite;
+    }
+
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* طبقة الخيط الأحمر والربطة في البداية */
+    .tie-layer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 300px;
+      height: 280px;
+      z-index: 5;
+      cursor: grab;
+      transition: opacity 0.6s ease, transform 0.8s ease;
+    }
+
+    .tie-layer:active { cursor: grabbing; }
+
+    .scene.opened .tie-layer {
+      opacity: 0;
+      transform: translateX(-50%) translateY(60px) scale(0.95);
+      pointer-events: none;
+    }
+
+    /* كود الخيط والقلب المتوهج */
+    #thread-tie,
+    #thread-inner {
+      fill: none;
+      stroke: var(--thread);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 0 6px var(--glow));
+    }
+
+    .pull-hint {
+      animation: sway 2.2s ease-in-out infinite;
+      transform-origin: 150px 30px;
+    }
+
+    @keyframes sway {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(3deg); }
+    }
+
+    /* الخيط والقلب داخل الرسالة بعد فتحها */
+    svg.overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    #thread-inner {
+      stroke-width: 2.2;
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 1200;
+      transition: stroke-dashoffset 2.2s ease;
+    }
+
+    #heart {
+      stroke: var(--thread);
+      stroke-width: 2.2;
+      fill-opacity: 0;
+      fill: var(--thread);
+      transition: fill-opacity 1.6s ease;
+    }
+
+    .scene.done #thread-inner { stroke-dashoffset: 0; }
+    .scene.done #heart { fill-opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="scene" id="scene">
+    <div class="prompt">Pull the thread</div>
+
+    <div class="scroll-container">
+      <!-- الأسطوانة العلوية -->
+      <div class="roll"></div>
+
+      <!-- محتوى الورقة -->
+      <div class="paper-body">
+        <div class="header">
+          <h1>To my love</h1>
+          <div class="divider">
+            <svg width="18" height="16" viewBox="0 0 24 22" fill="none">
+              <path d="M12 20s-8.5-5.3-8.5-11.5A5.2 5.2 0 0 1 12 4.6a5.2 5.2 0 0 1 8.5 3.9C20.5 14.7 12 20 12 20Z"
+                    stroke="#c93349" stroke-width="1.8" />
+            </svg>
+          </div>
+        </div>
+
+        <p class="message"><span id="typed"></span><span class="cursor" id="cursor"></span></p>
+
+        <svg class="overlay" viewBox="0 0 572 390" preserveAspectRatio="none">
+          <path id="thread-inner" d="M 32 365 C 150 325, 115 250, 275 270 C 410 285, 430 195, 520 220" />
+          <path id="heart" d="M520 236 l-11-10 a7.5 7.5 0 0 1 11-10 7.5 7.5 0 0 1 11 10z" transform="translate(0 -12)" />
+        </svg>
+      </div>
+
+      <!-- الأسطوانة السفلية -->
+      <div class="roll"></div>
+
+      <!-- الخيط المربوط القابل للسحب أو النقر -->
+      <svg class="tie-layer" id="tie" viewBox="0 0 300 280">
+        <g class="pull-hint">
+          <!-- عقدة الخيط حول اللفافة -->
+          <path id="thread-tie" d="M 142 6 C 132 24, 134 46, 150 56 C 166 46, 168 24, 158 6" />
+          <path id="thread-tie" d="M 122 28 C 110 14, 136 16, 150 28 C 164 16, 190 14, 178 28 C 166 42, 150 34, 150 34 C 150 34, 134 42, 122 28 Z" />
+          <!-- الطرف المتدلي للسحب -->
+          <path id="thread-tie" d="M 150 34 C 168 95, 145 140, 200 185 C 240 218, 265 248, 278 272" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <script>
+    const scene = document.getElementById("scene");
+    const tie = document.getElementById("tie");
+    const typedEl = document.getElementById("typed");
+    const cursorEl = document.getElementById("cursor");
+
+    const text = "I don't know how many turns this thread took before it found you. It got tangled in the best way.";
+    let opened = false;
+    let startY = null;
+
+    function openScroll() {
+      if (opened) return;
+      opened = true;
+      scene.classList.add("opened");
+
+      // يبدأ النص بالكتابة بعد انفتاح الورقة قليلاً
+      setTimeout(typeNext, 950);
+    }
+
+    let i = 0;
+    function typeNext() {
+      if (i < text.length) {
+        typedEl.textContent += text[i++];
+        setTimeout(typeNext, 45);
+      } else {
+        cursorEl.style.display = "none";
+        scene.classList.add("done");
+      }
+    }
+
+    // الفتح عند النقر مباشرة على الخيط
+    tie.addEventListener("click", openScroll);
+
+    // أو عند سحب الخيط للأسفل بالماوس أو الإصبع
+    tie.addEventListener("pointerdown", (e) => {
+      startY = e.clientY;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (startY !== null && e.clientY - startY > 30) {
+        startY = null;
+        openScroll();
+      }
+    });
+    window.addEventListener("pointerup", () => { startY = null; });
+  </script>
+</body>
+</html>
